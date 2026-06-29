@@ -1,0 +1,36 @@
+# Variant: your own earlier steps already updated the working tree, so the
+# action only needs to diff the baselines and open/close the PR (no run-command).
+#
+# Also shows a non-Playwright snapshot-glob.
+name: visual-snapshots
+
+on:
+  pull_request:
+
+jobs:
+  snapshots:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # Produce/update baselines however you like.
+      - run: pnpm run test:visual --update
+        continue-on-error: true
+
+      - uses: sedlukha/snapshot-autofix-pr@v1
+        with:
+          token: ${{ secrets.PAT_TOKEN }}
+          # run-command omitted — working tree is already updated above.
+          snapshot-glob: "tests/**/__image_snapshots__/**"
+          labels: |
+            automated-pr
+            visual-regression

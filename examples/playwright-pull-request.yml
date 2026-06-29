@@ -1,0 +1,29 @@
+# Playwright visual snapshots → auto-fix PR on every pull request.
+#
+# Copy into .github/workflows/ in your repo. Requires a PAT stored as
+# secrets.PAT_TOKEN so the auto-fix PR triggers your CI.
+name: visual-snapshots
+
+on:
+  pull_request:
+
+jobs:
+  snapshots:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm ci
+      - run: npx playwright install --with-deps
+
+      - uses: sedlukha/snapshot-autofix-pr@v1
+        with:
+          token: ${{ secrets.PAT_TOKEN }}
+          run-command: npx playwright test --update-snapshots
