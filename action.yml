@@ -1,9 +1,5 @@
 name: "Snapshot auto-fix PR"
-description: >
-  Run a Playwright snapshot command that updates baselines, then open/update/close
-  a single auto-fix PR carrying only the changed snapshot files. Capture-agnostic:
-  it does not care how the screenshots are produced, only which command to run and
-  where the baselines live.
+description: "Open, update, or close a single auto-fix PR with the snapshot baselines a test command changed. Capture-agnostic."
 
 branding:
   icon: camera
