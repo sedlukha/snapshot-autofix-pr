@@ -8,9 +8,11 @@ branding:
 inputs:
   token:
     description: >
-      Token used to push the auto-fix branch and open the PR. Pass a PAT
-      (secrets.PAT_TOKEN) so the new PR triggers CI; the built-in GITHUB_TOKEN
-      works but PRs it opens do not start workflow runs.
+      Token used to push the auto-fix branch and open the PR. Use a token that
+      triggers CI on the new PR: a GitHub App installation token (preferred) or a
+      PAT. The built-in GITHUB_TOKEN works, but PRs it opens do not start workflow
+      runs — so under branch protection / required checks such a PR can never go
+      green and stays blocked.
     required: true
   run-command:
     description: >
