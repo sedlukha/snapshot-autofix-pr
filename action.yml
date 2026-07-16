@@ -59,6 +59,16 @@ inputs:
     description: "Comma- or newline-separated labels applied to the PR."
     required: false
     default: "automated-pr"
+  fail-on-error:
+    description: >
+      When "true", a non-zero exit from run-command fails the action and skips
+      the PR. Use this when run-command updates snapshots (so a baseline diff
+      exits 0) and a non-zero exit means a real test failure — e.g. Playwright
+      with `--update-snapshots=all --max-failures=1`, which stops at the first
+      real failure. Default "false" keeps the old behavior: swallow the exit and
+      always build the PR.
+    required: false
+    default: "false"
 
 outputs:
   pr-number:
@@ -84,18 +94,33 @@ runs:
         echo "name=$BASE" >> "$GITHUB_OUTPUT"
 
     # Update baselines. continue-on-error semantics: a snapshot diff (or any
-    # non-zero exit) must not abort the action — the whole point is to capture
-    # whatever the run produced and turn it into a reviewable PR.
+    # non-zero exit) must not abort the action here — the whole point is to
+    # capture whatever the run produced and turn it into a reviewable PR. The
+    # exit code is recorded so the gate step below can act on it.
     - name: Run snapshot command
+      id: run
       if: ${{ inputs.run-command != '' }}
       shell: bash
       run: |
         set +e
         ${{ inputs.run-command }}
         code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
         if [ "$code" -ne 0 ]; then
-          echo "::warning::run-command exited with $code; continuing to the snapshot PR step"
+          echo "::warning::run-command exited with $code"
         fi
+
+    # Gate on a real test failure. Under `--update-snapshots` an updated or newly
+    # written snapshot reports as a passing test, so a non-zero exit means a real
+    # failure (assertion/timeout), not a baseline diff. When `fail-on-error` is
+    # on, stop here: skip the PR (its baselines would be partial from an aborted
+    # run) and fail the job so the failure surfaces instead of being hidden.
+    - name: Fail on a real test failure
+      if: ${{ inputs.fail-on-error == 'true' && steps.run.outputs.exit-code != '' && steps.run.outputs.exit-code != '0' }}
+      shell: bash
+      run: |
+        echo "::error::run-command failed (exit ${{ steps.run.outputs.exit-code }}). Skipping the snapshot PR — fix the failing tests first."
+        exit 1
 
     # Open/update/close the auto-fix PR. No `if` guard on purpose: when the diff
     # under `add-paths` is empty (baselines already merged), peter-evans deletes

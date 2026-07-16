@@ -84,6 +84,7 @@ fine-grained token with *Contents* + *Pull requests* read/write) avoids that.
 | `pr-title`       |    no    | `chore: update visual snapshots` | Title of the auto-fix PR. |
 | `pr-body`        |    no    | _(see action.yml)_           | Body of the auto-fix PR. |
 | `labels`         |    no    | `automated-pr`               | Comma- or newline-separated labels applied to the PR. |
+| `fail-on-error`  |    no    | `"false"`                    | When `"true"`, a non-zero exit from `run-command` fails the action and skips the PR. Use it when `run-command` updates snapshots (so a baseline diff exits `0`) and a non-zero exit means a real test failure. Default keeps the old behavior: swallow the exit and always build the PR. |
 
 ## Outputs
 
